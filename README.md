@@ -1,70 +1,98 @@
-# Getting Started with Create React App
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# ✈️ AirBooking Frontend (React)
 
-## Available Scripts
+![AirBooking Screenshot](./public/screenshot.png)
 
-In the project directory, you can run:
+## 🧭 Project Overview
 
-### `npm start`
+AirBooking Frontend is a modern flight booking interface built using **React.js**, designed for smooth user interaction and real-time data fetching from the Django backend API.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### ✨ Features
+- Search, book, and manage flights
+- User authentication & profile management
+- Payment integration via Stripe (Test Mode)
+- Responsive and interactive UI
+- Reusable React components
+- API integration with Django backend
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## ⚙️ Setup Instructions (Frontend)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 1️⃣ Clone the Repository
+```bash
+git clone https://github.com/catipamula/flightmanagementfrontend.git
+cd airbooking-frontend
+```
 
-### `npm run build`
+### 2️⃣ Install Dependencies
+```bash
+npm install
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 3️⃣ Configure Environment Variables
+Create a `.env` file in the root folder:
+```
+REACT_APP_BACKEND_URL=http://127.0.0.1:8000
+REACT_APP_STRIPE_PUBLIC_KEY=pk_test_51QNszREOpq520XH9eMo4zIn8a0qGkk8V9WceLvS5UDIyXNnei6V57ixBDh2xW59NpElQVVQSLmNsrP08FDtEhQz1002qjylZfb
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### 4️⃣ Run the Frontend
+```bash
+npm start
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+---
 
-### `npm run eject`
+## 🧩 API Endpoints (Connected with Backend)
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Endpoint | Method | Description |
+|-----------|---------|-------------|
+| `/api/flights/` | GET | Get available flights |
+| `/api/book/` | POST | Book a flight |
+| `/api/my-trips/` | GET | Fetch user bookings |
+| `/api/create-payment/` | POST | Create Stripe Payment Intent |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+---
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+---
 
-## Learn More
+## 🖼️ Screenshot Preview
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+![Home Page Screenshot](screenshot/Home.png)
+![Home Page Screenshot](screenshot/Home2.png)
+![Home Page Screenshot](screenshot/Home3.png)
+![Home Page Screenshot](screenshot/Home4.png)
+![Home Page Screenshot](screenshot/Home5.png)
+![Home Page Screenshot](screenshot/Home6.png)
 
-To learn React, check out the [React documentation](https://reactjs.org/).
 
-### Code Splitting
+## Login Preview
+![Login Page Screenshot](screenshot/login.png)
+## Register Preview
+![Register Page Screenshot](screenshot/register.png)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Dashboard Preview
+![Dashboard Page Screenshot](screenshot/dash.png)
 
-### Analyzing the Bundle Size
+![Booking Page Screenshot](screenshot/booking.png)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+![Payment Page Screenshot](screenshot/payment.png)
+## Booking confirm
+![Payment Page Screenshot](screenshot/Bookingconfirm.png)
 
-### Making a Progressive Web App
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Ticket PDF
 
-### Advanced Configuration
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+![Booking Page Screenshot](screenshot/Ticket.png)
+## Deploy link full stack Django + React 
 
-### Deployment
+https://flightmanagementfrontend.vercel.app/
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
 
-### `npm run build` fails to minify
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## 📜 License
+This project is for educational purposes only. Payment integration uses Stripe Test mode.
