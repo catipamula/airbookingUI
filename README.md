@@ -89,7 +89,7 @@ npm start
 ![Booking Page Screenshot](screenshot/Ticket.png)
 ## Deploy link full stack Django + React 
 
-https://flightmanagementfrontend.vercel.app/
+https://airbookingui.netlify.app/
 ---
 
 
