@@ -1,86 +1,100 @@
 import React from "react";
 import "./FlightCard.css";
 
-export default function FlightCard({ flight, onSelect, isSelected }) {
-  const formatTime = (dateTime) => {
-    return new Date(dateTime).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+export default function FlightCard({ flight, onSelect, isSelected, index = 0 }) {
+  const formatTime = (dateTime) =>
+    new Date(dateTime).toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
-  };
 
-  const formatDate = (dateTime) => {
-    return new Date(dateTime).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
+  const formatDate = (dateTime) =>
+    new Date(dateTime).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
-  };
 
-  const getStatusColor = (status) => {
+  const durationHours = Math.max(
+    1,
+    Math.round((new Date(flight.arrival_time) - new Date(flight.departure_time)) / (1000 * 60 * 60))
+  );
+
+  const getStatusClass = (status) => {
     switch (status) {
-      case 'On Time':
-        return '#10b981';
-      case 'Delayed':
-        return '#f59e0b';
-      case 'Cancelled':
-        return '#ef4444';
+      case "On Time":
+        return "success";
+      case "Delayed":
+        return "warning";
+      case "Cancelled":
+        return "danger";
       default:
-        return '#6b7280';
+        return "neutral";
     }
   };
 
   return (
-    <div className={`flight-row ${isSelected ? 'selected' : ''}`}>
-      {/* Airline & Status */}
-      <div className="flight-airline">
-        <h3>{flight.airline}</h3>
-        <p className="flight-number">{flight.flight_number}</p>
-        <span 
-          className="status-badge" 
-          style={{ backgroundColor: getStatusColor(flight.status) }}
-        >
-          {flight.status}
-        </span>
+    <article
+      className={`flight-card animate-fade-up ${isSelected ? "selected" : ""}`}
+      style={{ animationDelay: `${Math.min(index * 60, 360)}ms` }}
+    >
+      <div className="flight-card-airline">
+        <div className="airline-avatar" aria-hidden="true">
+          {flight.airline ? flight.airline.slice(0, 2).toUpperCase() : "AB"}
+        </div>
+        <div className="airline-meta">
+          <h3>{flight.airline}</h3>
+          <div className="airline-sub">
+            <span className="flight-number-tag">{flight.flight_number}</span>
+            <span className={`status-pill ${getStatusClass(flight.status)}`}>{flight.status}</span>
+          </div>
+          {typeof flight.available_seats === "number" && (
+            <span className="seats-left-text tabular-nums">
+              {flight.available_seats} seats available
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Route Information */}
-      <div className="flight-route">
-        <div className="departure">
+      <div className="flight-card-route">
+        <div className="route-endpoint">
           <span className="airport-code">{flight.origin}</span>
-          <span className="time">{formatTime(flight.departure_time)}</span>
-          <span className="date">{formatDate(flight.departure_time)}</span>
+          <span className="route-time tabular-nums">{formatTime(flight.departure_time)}</span>
+          <span className="route-date">{formatDate(flight.departure_time)}</span>
         </div>
-        
-        <div className="route-arrow">
-          <div className="arrow-line"></div>
-          <span className="duration">
-            {Math.round((new Date(flight.arrival_time) - new Date(flight.departure_time)) / (1000 * 60 * 60))}h
+
+        <div className="route-connector">
+          <span className="duration-pill">{durationHours}h • Non-stop</span>
+          <div className="connector-line">
+            <span className="dot" />
+            <span className="line" />
+            <span className="plane-glyph" aria-hidden="true">✈</span>
+          </div>
+        </div>
+
+        <div className="route-endpoint right">
+          <span className="airport-code">{flight.destination}</span>
+          <span className="route-time tabular-nums">{formatTime(flight.arrival_time)}</span>
+          <span className="route-date">{formatDate(flight.arrival_time)}</span>
+        </div>
+      </div>
+
+      <div className="flight-card-action">
+        <div className="price-stack">
+          <span className="price-caption">Economy from</span>
+          <span className="flight-price tabular-nums">
+            ${Number(flight.price).toLocaleString()}
           </span>
         </div>
-        
-        <div className="arrival">
-          <span className="airport-code">{flight.destination}</span>
-          <span className="time">{formatTime(flight.arrival_time)}</span>
-          <span className="date">{formatDate(flight.arrival_time)}</span>
-        </div>
-      </div>
-
-      {/* Price & Action */}
-      <div className="flight-price-section">
-        <div className="price-info">
-          <span className="price-label">From</span>
-          <span className="flight-price">${flight.price.toLocaleString()}</span>
-        </div>
-        
-        <button 
-          className={`book-btn ${isSelected ? 'selected' : ''}`} 
-          onClick={() => onSelect(flight)}
+        <button
+          type="button"
+          className={`select-flight-btn ${isSelected ? "selected" : ""}`}
+          onClick={() => onSelect && onSelect(flight)}
         >
-          {isSelected ? 'Selected' : 'Select Flight'}
+          {isSelected ? "Selected ✓" : "Select Flight"}
         </button>
       </div>
-    </div>
+    </article>
   );
 }

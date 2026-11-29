@@ -1,168 +1,144 @@
-
-body,
-html {
-  margin: 0;
-  padding: 0;
-  font-family: 'Inter', sans-serif;
-  background-color: #f8fafc;
-  color: #1f2937;
-  overflow-x: hidden;
+.landing-page {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
 }
 
-a {
-  text-decoration: none;
-  color: inherit;
+.explorer-hero {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+  color: #ffffff;
+  padding: 56px 0 64px;
 }
 
-/* ---------------- Hero Section ---------------- */
-.hero-section {
-  position: relative;
-  height: 950px;
-  background-color: #a4b3e3;
-  background-image: url('https://images.pexels.com/photos/91217/pexels-photo-91217.jpeg');
+.explorer-hero-content {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.explorer-pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #c7d2fe;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.explorer-hero h1 {
+  font-size: clamp(1.9rem, 3.5vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin-bottom: 10px;
+}
+
+.explorer-hero p {
+  color: #cbd5e1;
+  font-size: 1.02rem;
+  margin-bottom: 28px;
+}
+
+.explorer-search-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 100%;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
 }
 
-.hero-overlay {
-    display: none;
+.search-icon {
+  font-size: 1rem;
+  opacity: 0.7;
 }
 
-.hero-content {
-  position: relative;
-  text-align: center;
-  color: #ffffff;
-  max-width: 700px;
-  padding: 0 20px;
-  margin: 0 auto;
-}
-
-.hero-title {
-  font-size: 3rem;
-  font-weight: 800;
-  margin-bottom: 12px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.hero-subtitle {
-  font-size: 1.2rem;
-  margin-bottom: 24px;
-  line-height: 1.5;
-  font-weight: 300;
-}
-
-/* ---------------- Search Input ---------------- */
-.search-container {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
-}
-
-.search-input {
-  width: 100%;
-  max-width: 500px;
-  padding: 16px 24px;
-  border-radius: 50px;
-  border: 1px solid #e0e7ff;
-  font-size: 16px;
+.explorer-search-input {
+  flex: 1;
+  border: none;
   outline: none;
-  background-color: white;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
+  font-size: 0.96rem;
+  color: var(--text-primary);
+  background: transparent;
+  padding: 6px 4px;
 }
 
-.search-input:focus {
-  box-shadow: 0 12px 35px rgba(66, 153, 225, 0.4);
-}
-
-/* ---------------- Flights Section ---------------- */
-.flights-section {
-  padding: 40px 20px 60px 20px; /* Added horizontal padding to constrain content */
-  background-color: #f8fafc;
-  /* Use max-width and margin: auto to center the whole section content */
-  max-width: 1200px; 
-  margin: 0 auto;
-}
-
-.section-title {
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 40px;
-  text-align: center;
-  color: #1e40af;
-}
-
-/* Flight Cards Grid */
-.flights-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 24px;
-}
-
-/* Flight Card */
-.flight-card {
-  background: white;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.flight-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-}
-
-.flight-card h3 {
-  font-size: 1.2rem;
+.clear-search-btn {
+  font-size: 0.82rem;
   font-weight: 600;
-  margin-bottom: 8px;
-  color: #1e40af;
+  color: var(--blue);
+  padding: 6px 10px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
-.flight-card p {
-  font-size: 0.9rem;
-  color: #4b5563;
+.clear-search-btn:hover {
+  background: var(--light-blue);
 }
 
-/* No Flights Text */
-.no-flights {
+.explorer-results {
+  flex: 1;
+  width: 100%;
+  padding-top: 36px;
+  padding-bottom: 56px;
+}
+
+.explorer-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.explorer-results-header h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.results-count-pill {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+}
+
+.explorer-flights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.explorer-footer {
+  background: var(--navy);
+  color: #94a3b8;
+  padding: 24px 0;
   text-align: center;
-  font-size: 1.2rem;
-  color: #6b7280;
-  margin-top: 30px;
+  font-size: 0.88rem;
 }
 
-/* ---------------- Footer ---------------- */
-.footer {
-  text-align: center;
-  padding: 20px 0;
-  background-color: #1e3a8a;
-  color: #e0e7ff;
-  font-size: 0.85rem;
-  width: 100%; /* Ensure full width */
-}
-
-/* ---------------- Responsive ---------------- */
-@media (max-width: 768px) {
-  .hero-section {
-    height: 300px;
-  }
-  .hero-title {
-    font-size: 2.2rem;
+@media (max-width: 600px) {
+  .explorer-hero {
+    padding: 36px 0 44px;
   }
 
-  .hero-subtitle {
-    font-size: 1rem;
+  .explorer-search-bar {
+    padding: 6px 10px;
   }
 
-  .search-input {
-    padding: 12px 20px;
+  .explorer-search-input {
+    font-size: 0.88rem;
+    min-width: 0;
   }
 
-  .section-title {
-    font-size: 1.6rem;
+  .explorer-results-header {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }

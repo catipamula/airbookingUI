@@ -1,38 +1,45 @@
 import React, { useEffect, useState } from "react";
-import { fetchFlights, createBooking } from "../services/api";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { fetchFlights } from "../services/api";
 import FlightCard from "../components/FlightCard";
+import AIAssistant from "../components/AIAssistant";
+import FlightTransitionOverlay from "../components/FlightTransitionOverlay";
 import "../styles/dashboard.css";
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [flights, setFlights] = useState([]);
   const [selectedFlight, setSelectedFlight] = useState(null);
-  const [seatType, setSeatType] = useState("Economy");
+  const [seatType, setSeatType] = useState(searchParams.get("seat") || "Economy");
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [airlineFilter, setAirlineFilter] = useState("all");
+  const [timeFilter, setTimeFilter] = useState("all");
+  const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("price");
   const [filterBy, setFilterBy] = useState("all");
+  const [showAI, setShowAI] = useState(false);
+  const [transitionFlight, setTransitionFlight] = useState(null);
 
   useEffect(() => {
     const loadFlights = async () => {
       try {
         setLoading(true);
-        console.log("Fetching flights...");
+        setErrorMsg("");
         const res = await fetchFlights();
-        console.log("Flights response:", res);
         setFlights(res.data || []);
       } catch (error) {
         console.error("Error loading flights:", error);
-        console.error("Error details:", error.response?.data);
-        console.error("Error status:", error.response?.status);
-        
         if (error.response?.status === 401) {
-          alert("Authentication required. Please login first.");
+          setErrorMsg("Authentication required. Please sign in first.");
         } else if (error.response?.status === 403) {
-          alert("Your account is not approved yet. Please contact admin.");
-        } else if (error.response?.status === 404) {
-          alert("API endpoint not found. Please check server configuration.");
+          setErrorMsg("Your account is not approved yet. Please contact an administrator.");
         } else {
-          alert(`Failed to load flights: ${error.response?.data?.detail || error.message || "Unknown error"}`);
+          setErrorMsg(
+            `Failed to load flights: ${error.response?.data?.detail || error.message || "Unknown error"}`
+          );
         }
       } finally {
         setLoading(false);
@@ -41,31 +48,39 @@ export default function Dashboard() {
     loadFlights();
   }, []);
 
-  const handleBook = async () => {
-    if (!selectedFlight) return;
-    try {
-      const data = { flight: selectedFlight.id, seat_class: seatType };
-      await createBooking(data);
-      alert("Booking successful! Redirecting to payment...");
-      window.location.href = `/payment?flight=${selectedFlight.id}&seat=${seatType}`;
-    } catch (err) {
-      alert("Booking failed! " + (err.response?.data?.detail || "Please try again."));
-    }
-  };
+  const airlines = Array.from(new Set(flights.map((f) => f.airline)));
 
-  // Filter and sort flights
   const filteredFlights = flights
-    .filter(flight => {
-      const matchesSearch = flight.airline.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           flight.origin.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           flight.destination.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesFilter = filterBy === "all" || flight.status === filterBy;
-      return matchesSearch && matchesFilter;
+    .filter((flight) => {
+      const q = searchTerm.toLowerCase();
+      const matchesSearch =
+        flight.airline.toLowerCase().includes(q) ||
+        flight.origin.toLowerCase().includes(q) ||
+        flight.destination.toLowerCase().includes(q) ||
+        flight.flight_number.toLowerCase().includes(q);
+      const matchesStatus = filterBy === "all" || flight.status === filterBy;
+      const matchesAirline = airlineFilter === "all" || flight.airline === airlineFilter;
+      const matchesPrice = !maxPrice || Number(flight.price) <= Number(maxPrice);
+
+      const depHour = new Date(flight.departure_time).getUTCHours();
+      const matchesTime =
+        timeFilter === "all" ||
+        (timeFilter === "morning" && depHour >= 5 && depHour < 12) ||
+        (timeFilter === "afternoon" && depHour >= 12 && depHour < 18) ||
+        (timeFilter === "evening" && (depHour >= 18 || depHour < 5));
+
+      return matchesSearch && matchesStatus && matchesAirline && matchesPrice && matchesTime;
     })
     .sort((a, b) => {
       switch (sortBy) {
         case "price":
-          return a.price - b.price;
+          return Number(a.price) - Number(b.price);
+        case "duration":
+          return (
+            new Date(a.arrival_time) -
+            new Date(a.departure_time) -
+            (new Date(b.arrival_time) - new Date(b.departure_time))
+          );
         case "departure":
           return new Date(a.departure_time) - new Date(b.departure_time);
         case "airline":
@@ -75,140 +90,233 @@ export default function Dashboard() {
       }
     });
 
+  const onTimeCount = flights.filter((f) => f.status === "On Time").length;
+  const lowestFare = flights.length ? Math.min(...flights.map((f) => Number(f.price))) : 0;
+
   return (
-    <div className="dashboard-page">
-      <div className="dashboard-header">
-        <h2>Flight Dashboard</h2>
-        <p>Search and book your perfect flight</p>
-      </div>
-
-      {/* Search and Filter Section */}
-      <div className="search-filter-section">
-        <div className="search-box">
-          <input
-            type="text"
-            placeholder="Search flights by airline, origin, or destination..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
-          />
-        </div>
-        
-        <div className="filter-controls">
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="filter-select">
-            <option value="price">Sort by Price</option>
-            <option value="departure">Sort by Departure</option>
-            <option value="airline">Sort by Airline</option>
-          </select>
-          
-          <select value={filterBy} onChange={(e) => setFilterBy(e.target.value)} className="filter-select">
-            <option value="all">All Flights</option>
-            <option value="On Time">On Time</option>
-            <option value="Delayed">Delayed</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Loading State */}
-      {loading && (
-        <div className="loading-container">
-          <div className="loading-spinner"></div>
-          <p>Loading flights...</p>
-        </div>
-      )}
-
-      {/* Flights Grid */}
-      {!loading && (
-        <div className="flights-section">
-          <h3>Available Flights ({filteredFlights.length})</h3>
-          <div className="flight-grid">
-            {filteredFlights.length === 0 ? (
-              <div className="no-flights">
-                <p>No flights found matching your criteria.</p>
-              </div>
-            ) : (
-              filteredFlights.map((flight) => (
-                <FlightCard 
-                  key={flight.id} 
-                  flight={flight} 
-                  onSelect={setSelectedFlight}
-                  isSelected={selectedFlight?.id === flight.id}
-                />
-              ))
-            )}
+    <main className="dashboard-page">
+      <div className="aviation-container animate-fade-up">
+        <div className="page-header-row">
+          <div>
+            <span className="page-eyebrow">Flight Search &amp; Booking</span>
+            <h1>Available Flights</h1>
+            <p className="page-subtitle">
+              Compare schedules, inspect aircraft details, and choose your cabin seat.
+            </p>
           </div>
-        </div>
-      )}
-
-      {/* Booking Section */}
-      {selectedFlight && (
-        <div className="booking-section">
-          <div className="booking-header">
-            <h3>Complete Your Booking</h3>
-            <button 
-              className="close-booking" 
-              onClick={() => setSelectedFlight(null)}
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setShowAI((prev) => !prev)}
             >
-              ✕
+              {showAI ? "Hide AI Assistant" : "✦ Ask AI Assistant"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => navigate("/my-trips")}
+            >
+              My Bookings →
             </button>
           </div>
-          
-          <div className="selected-flight-info">
-            <div className="flight-summary">
-              <h4>{selectedFlight.airline} - {selectedFlight.flight_number}</h4>
-              <p>{selectedFlight.origin} → {selectedFlight.destination}</p>
-              <p>Departure: {new Date(selectedFlight.departure_time).toLocaleString()}</p>
-              <p>Arrival: {new Date(selectedFlight.arrival_time).toLocaleString()}</p>
-              <p>Status: <span className={`status ${selectedFlight.status.toLowerCase().replace(' ', '-')}`}>
-                {selectedFlight.status}
-              </span></p>
+        </div>
+
+        {transitionFlight && <FlightTransitionOverlay flight={transitionFlight} message="Loading flight details & cabin..." />}
+
+        {showAI && (
+          <div style={{ marginBottom: "24px" }}>
+            <AIAssistant />
+          </div>
+        )}
+
+        <section className="kpi-grid">
+          <div className="kpi-card aviation-card">
+            <span className="kpi-label">Available Flights</span>
+            <strong className="kpi-value tabular-nums">{flights.length}</strong>
+          </div>
+          <div className="kpi-card aviation-card">
+            <span className="kpi-label">On-Time Departures</span>
+            <strong className="kpi-value tabular-nums text-success">{onTimeCount}</strong>
+          </div>
+          <div className="kpi-card aviation-card">
+            <span className="kpi-label">Lowest Economy Fare</span>
+            <strong className="kpi-value tabular-nums">
+              {lowestFare ? `$${lowestFare.toLocaleString()}` : "—"}
+            </strong>
+          </div>
+        </section>
+
+        <section className="toolbar-card aviation-card">
+          <div className="toolbar-search">
+            <input
+              type="text"
+              placeholder="Search by airline, flight number, origin, or destination..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="aviation-input"
+            />
+          </div>
+          <div className="toolbar-filters">
+            <select
+              value={airlineFilter}
+              onChange={(e) => setAirlineFilter(e.target.value)}
+              className="aviation-select"
+              aria-label="Filter by airline"
+            >
+              <option value="all">All Airlines</option>
+              {airlines.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+            <select
+              value={timeFilter}
+              onChange={(e) => setTimeFilter(e.target.value)}
+              className="aviation-select"
+              aria-label="Filter by departure time"
+            >
+              <option value="all">Any Departure Time</option>
+              <option value="morning">Morning (05:00–12:00)</option>
+              <option value="afternoon">Afternoon (12:00–18:00)</option>
+              <option value="evening">Evening / Night</option>
+            </select>
+            <input
+              type="number"
+              min="0"
+              placeholder="Max Price ($)"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="aviation-input"
+              style={{ width: "130px" }}
+            />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="aviation-select"
+              aria-label="Sort flights"
+            >
+              <option value="price">Sort: Lowest Fare</option>
+              <option value="duration">Sort: Shortest Duration</option>
+              <option value="departure">Sort: Earliest Departure</option>
+              <option value="airline">Sort: Airline (A–Z)</option>
+            </select>
+            <select
+              value={filterBy}
+              onChange={(e) => setFilterBy(e.target.value)}
+              className="aviation-select"
+              aria-label="Filter flight status"
+            >
+              <option value="all">Status: All</option>
+              <option value="On Time">On Time</option>
+              <option value="Delayed">Delayed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </section>
+
+        {errorMsg && (
+          <div className="alert-banner error" role="alert">
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <div className={`dashboard-workspace ${selectedFlight ? "has-selection" : ""}`}>
+          <section className="flights-column">
+            <div className="section-bar">
+              <h2>Search Results</h2>
+              <span className="count-badge tabular-nums">{filteredFlights.length}</span>
             </div>
-            
-            <div className="booking-form">
-              <div className="form-group">
-                <label>Seat Class:</label>
-                <select 
-                  value={seatType} 
-                  onChange={(e) => setSeatType(e.target.value)}
-                  className="seat-select"
+
+            {loading ? (
+              <div className="loading-state">
+                <div className="loading-spinner" />
+                <p>Loading live flight schedules...</p>
+              </div>
+            ) : filteredFlights.length === 0 ? (
+              <div className="empty-state">
+                <h3>No flights found</h3>
+                <p>Try adjusting your search query or filters.</p>
+              </div>
+            ) : (
+              <div className="flight-list">
+                {filteredFlights.map((flight, index) => (
+                  <FlightCard
+                    key={flight.id}
+                    flight={flight}
+                    index={index}
+                    onSelect={setSelectedFlight}
+                    isSelected={selectedFlight?.id === flight.id}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {selectedFlight && (
+            <aside className="booking-drawer aviation-card animate-fade-up">
+              <div className="booking-drawer-header">
+                <div>
+                  <span className="drawer-eyebrow">Selected Flight</span>
+                  <h3>
+                    {selectedFlight.airline} • {selectedFlight.flight_number}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="drawer-close-btn"
+                  onClick={() => setSelectedFlight(null)}
+                  aria-label="Close panel"
                 >
-                  <option value="Economy">Economy - ${selectedFlight.price}</option>
-                  <option value="Business">Business - ${(selectedFlight.price * 1.5).toFixed(2)}</option>
-                  <option value="Regular">Regular - ${(selectedFlight.price * 1.2).toFixed(2)}</option>
+                  ✕
+                </button>
+              </div>
+
+              <div className="drawer-route-box">
+                <div>
+                  <span className="drawer-city">{selectedFlight.origin}</span>
+                  <span className="drawer-time">
+                    {new Date(selectedFlight.departure_time).toLocaleString()}
+                  </span>
+                </div>
+                <div className="drawer-arrow">↓</div>
+                <div>
+                  <span className="drawer-city">{selectedFlight.destination}</span>
+                  <span className="drawer-time">
+                    {new Date(selectedFlight.arrival_time).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="drawer-field">
+                <label htmlFor="seat-class-select">Cabin Class</label>
+                <select
+                  id="seat-class-select"
+                  value={seatType}
+                  onChange={(e) => setSeatType(e.target.value)}
+                  className="aviation-select"
+                >
+                  <option value="Economy">Economy — ${Number(selectedFlight.price).toFixed(2)}</option>
+                  <option value="Regular">Regular — ${(Number(selectedFlight.price) * 1.2).toFixed(2)}</option>
+                  <option value="Business">Business — ${(Number(selectedFlight.price) * 1.5).toFixed(2)}</option>
                 </select>
               </div>
-              
-              <div className="price-breakdown">
-                <div className="price-item">
-                  <span>Base Price:</span>
-                  <span>${selectedFlight.price}</span>
-                </div>
-                <div className="price-item">
-                  <span>Seat Class:</span>
-                  <span>
-                    {seatType === "Economy" ? "$0" : 
-                     seatType === "Business" ? `+$${(selectedFlight.price * 0.5).toFixed(2)}` :
-                     `+$${(selectedFlight.price * 0.2).toFixed(2)}`}
-                  </span>
-                </div>
-                <div className="price-item total">
-                  <span>Total:</span>
-                  <span>
-                    ${seatType === "Economy" ? selectedFlight.price :
-                      seatType === "Business" ? (selectedFlight.price * 1.5).toFixed(2) :
-                      (selectedFlight.price * 1.2).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-              
-              <button onClick={handleBook} className="book-button">
-                Proceed to Payment
+
+              <button
+                type="button"
+                onClick={() => {
+                  setTransitionFlight(selectedFlight);
+                  setTimeout(() => {
+                    navigate(`/flights/${selectedFlight.id}?seat=${encodeURIComponent(seatType)}`);
+                  }, 950);
+                }}
+                className="btn btn-primary drawer-cta"
+              >
+                View Details &amp; Select Seats →
               </button>
-            </div>
-          </div>
+            </aside>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </main>
   );
 }

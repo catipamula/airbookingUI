@@ -1,299 +1,247 @@
-import React, { useState } from "react";
-import "../styles/home.css";  
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { fetchFlights } from "../services/api";
+import "../styles/home.css";
 
 export default function Home() {
-  
+  const navigate = useNavigate();
   const [tripType, setTripType] = useState("roundtrip");
+  const [fromCity, setFromCity] = useState("");
+  const [toCity, setToCity] = useState("");
+  const [seatClass, setSeatClass] = useState("Economy");
+  const [passengers, setPassengers] = useState("1");
+  const [featuredFlights, setFeaturedFlights] = useState([]);
 
-  const deals = [
-    { destination: "Paris", price: "$399", dates: "Oct 15-20", airline: "Air France" },
-    { destination: "New York", price: "$450", dates: "Nov 1-7", airline: "Delta" },
-    { destination: "Tokyo", price: "$700", dates: "Dec 5-12", airline: "Japan Airlines" },
+  useEffect(() => {
+    fetchFlights()
+      .then((res) => setFeaturedFlights((res.data || []).slice(0, 3)))
+      .catch(() => setFeaturedFlights([]));
+  }, []);
+
+  const handleSearch = () => {
+    const query = (toCity || fromCity).trim();
+    const params = new URLSearchParams();
+    if (query) params.set("search", query);
+    if (seatClass) params.set("seat", seatClass);
+    if (passengers) params.set("passengers", passengers);
+    const token = localStorage.getItem("accessToken");
+    const qs = params.toString();
+    navigate(token ? `/dashboard${qs ? `?${qs}` : ""}` : `/LandingPage${qs ? `?${qs}` : ""}`);
+  };
+
+  const destinations = [
+    { city: "London", img: "https://images.unsplash.com/photo-1505761671935-60b3a7427bad?auto=format&fit=crop&w=600&q=80" },
+    { city: "Dubai", img: "https://images.pexels.com/photos/2044434/pexels-photo-2044434.jpeg" },
+    { city: "Singapore", img: "https://images.pexels.com/photos/326699/pexels-photo-326699.jpeg" },
   ];
 
-  const destinations = ["London", "Dubai", "Sydney", "Barcelona", "Singapore", "Kerala", ];
-
-  const steps = ["Search flights", "Choose the best option", "Pay securely", "Get your e-ticket instantly"];
-  
-
-  const reviews = [
-    { name: "Alice Johnson", text: "Easy booking and great deals! The flight management system is so user-friendly.", rating: 5 },
-    { name: "Bob Smith", text: "Loved the website design and the seamless booking experience.", rating: 4 },
-    { name: "Charlie Brown", text: "Fast and reliable service. Best flight booking platform I've used!", rating: 5 },
-    { name: "Diana Prince", text: "Excellent customer support and amazing flight options.", rating: 5 },
-    { name: "Ethan Hunt", text: "The real-time flight tracking feature is incredible!", rating: 4 },
-  ];
-
-  const features = [
-    { icon: "✈️", title: "Flight Search", description: "Find the best flights with our advanced search engine" },
-    { icon: "🎫", title: "Easy Booking", description: "Book your flights in just a few simple steps" },
-    { icon: "📱", title: "Mobile App", description: "Manage your bookings on the go with our mobile app" },
-    { icon: "🛡️", title: "Secure Payment", description: "Your payments are protected with bank-level security" },
-    { icon: "📞", title: "24/7 Support", description: "Get help anytime with our round-the-clock customer service" },
-    { icon: "🏆", title: "Best Prices", description: "We guarantee the best prices or we'll match them" },
-  ];
-
-  const stats = [
-    { number: "1M+", label: "Happy Customers" },
-    { number: "500+", label: "Airlines Partnered" },
-    { number: "10K+", label: "Daily Bookings" },
-    { number: "99.9%", label: "Uptime Guarantee" },
+  const benefits = [
+    { icon: "💺", title: "Interactive Cabin Seat Map", description: "Choose exact window, middle, or aisle seats in a realistic aircraft cabin." },
+    { icon: "🛡️", title: "Verified Fare & Seat Locking", description: "Server-validated pricing and atomic seat reservations prevent double-booking." },
+    { icon: "⚡", title: "Instant E-Ticket & Trips Hub", description: "Download printable boarding passes and manage bookings from My Bookings." },
   ];
 
   return (
     <div className="home">
-      {/* Hero / Flight Search */}
-      <section className="hero">
-        <div className="hero-overlay">
-          <h1>AirBooking Flight Management System</h1>
-          <p>Your trusted partner for seamless flight booking and management. Find the best deals for your next adventure with our advanced flight search engine.</p>
-          <div className="flight-form">
-            <div className="trip-type">
-              <label>
-                <input
-                  type="radio"
-                  name="trip"
-                  value="oneway"
-                  checked={tripType === "oneway"}
-                  onChange={() => setTripType("oneway")}
-                />{" "}
+      {/* Aviation Hero */}
+      <section className="aviation-hero">
+        <div className="hero-bg-image" aria-hidden="true" />
+        <div className="hero-overlay" aria-hidden="true" />
+        <div className="aviation-container hero-content-wrap animate-fade-up">
+          <div className="hero-text-block">
+            <span className="hero-pill">Modern Aviation • Blue &amp; White</span>
+            <h1>Discover the World, One Flight at a Time.</h1>
+            <p>
+              Experience precision flight search, realistic cabin seat selection, and Stripe-verified checkout.
+            </p>
+          </div>
+
+          <div className="hero-search-card aviation-card">
+            <div className="trip-toggle">
+              <button
+                type="button"
+                className={`trip-toggle-btn ${tripType === "oneway" ? "active" : ""}`}
+                onClick={() => setTripType("oneway")}
+              >
                 One-way
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="trip"
-                  value="roundtrip"
-                  checked={tripType === "roundtrip"}
-                  onChange={() => setTripType("roundtrip")}
-                />{" "}
+              </button>
+              <button
+                type="button"
+                className={`trip-toggle-btn ${tripType === "roundtrip" ? "active" : ""}`}
+                onClick={() => setTripType("roundtrip")}
+              >
                 Round-trip
-              </label>
+              </button>
             </div>
-            <input type="text" placeholder="From (City or Airport)" />
-            <input type="text" placeholder="To (City or Airport)" />
-            <input type="date" />
-            {tripType === "roundtrip" && <input type="date" />}
-            <select>
-              <option>1 Adult</option>
-              <option>2 Adults</option>
-              <option>3 Adults</option>
-            </select>
-            <select>
-              <option>Economy</option>
-              <option>Business</option>
-              <option>First Class</option>
-            </select>
-            <button className="search-btn">Search Flights</button>
+
+            <div className="hero-form-grid">
+              <div className="hero-input-group">
+                <label>From</label>
+                <input
+                  type="text"
+                  className="aviation-input"
+                  placeholder="City or Airport"
+                  value={fromCity}
+                  onChange={(e) => setFromCity(e.target.value)}
+                />
+              </div>
+              <div className="hero-input-group">
+                <label>To</label>
+                <input
+                  type="text"
+                  className="aviation-input"
+                  placeholder="City or Airport"
+                  value={toCity}
+                  onChange={(e) => setToCity(e.target.value)}
+                />
+              </div>
+              <div className="hero-input-group">
+                <label>Departure</label>
+                <input type="date" className="aviation-input" />
+              </div>
+              {tripType === "roundtrip" && (
+                <div className="hero-input-group">
+                  <label>Return</label>
+                  <input type="date" className="aviation-input" />
+                </div>
+              )}
+              <div className="hero-input-group">
+                <label>Passengers</label>
+                <select className="aviation-select" value={passengers} onChange={(e) => setPassengers(e.target.value)}>
+                  <option value="1">1 Passenger</option>
+                  <option value="2">2 Passengers</option>
+                  <option value="3">3 Passengers</option>
+                  <option value="4">4 Passengers</option>
+                </select>
+              </div>
+              <div className="hero-input-group">
+                <label>Travel Class</label>
+                <select className="aviation-select" value={seatClass} onChange={(e) => setSeatClass(e.target.value)}>
+                  <option value="Economy">Economy</option>
+                  <option value="Regular">Regular</option>
+                  <option value="Business">Business</option>
+                </select>
+              </div>
+              <div className="hero-search-action">
+                <button type="button" className="btn btn-primary hero-search-btn" onClick={handleSearch}>
+                  Search Flights
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Statistics Section */}
-      <section className="stats-section">
-        <div className="stats-container">
-          {stats.map((stat, index) => (
-            <div className="stat-item" key={index}>
-              <div className="stat-number">{stat.number}</div>
-              <div className="stat-label">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Featured Live Flights */}
+      {featuredFlights.length > 0 && (
+        <section className="home-section aviation-container">
+          <div className="section-heading">
+            <span className="page-eyebrow">Live Schedules</span>
+            <h2>Featured Flights</h2>
+          </div>
+          <div className="deals-grid">
+            {featuredFlights.map((f) => (
+              <div className="deal-card aviation-card" key={f.id}>
+                <div className="deal-top">
+                  <span className="status-pill neutral">{f.airline} • {f.flight_number}</span>
+                  <span className="status-pill success">{f.status}</span>
+                </div>
+                <h3>{f.origin} → {f.destination}</h3>
+                <p style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>
+                  {new Date(f.departure_time).toLocaleDateString()} • {f.aircraft_type || "Boeing 737-800"}
+                </p>
+                <div className="deal-bottom">
+                  <div>
+                    <span className="deal-from">Economy from</span>
+                    <strong className="deal-price tabular-nums">${Number(f.price).toLocaleString()}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => navigate(`/flights/${f.id}?seat=${seatClass}&passengers=${passengers}`)}
+                  >
+                    Select Flight
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {/* Features Section */}
-      <section className="features">
-        <h2>Why Choose AirBooking?</h2>
+      {/* Why Choose Us / Travel Benefits */}
+      <section id="about-section" className="home-section aviation-container">
+        <div className="section-heading">
+          <span className="page-eyebrow">Travel Benefits</span>
+          <h2>Why Fly With AirBooking?</h2>
+        </div>
         <div className="features-grid">
-          {features.map((feature, index) => (
-            <div className="feature-card" key={index}>
-              <div className="feature-icon">{feature.icon}</div>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
+          {benefits.map((b, i) => (
+            <div className="feature-card aviation-card" key={i}>
+              <div className="feature-icon-box">{b.icon}</div>
+              <h3>{b.title}</h3>
+              <p>{b.description}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Featured Deals */}
-      <section className="deals">
-        <h2>Featured Deals</h2>
-        <div className="deals-container">
-          {deals.map((deal, index) => (
-            <div className="deal-card" key={index}>
-              <h3>{deal.destination}</h3>
-              <p>{deal.airline}</p>
-              <p>{deal.dates}</p>
-              <p className="price">{deal.price}</p>
-              <button>Book Now</button>
+      {/* Popular Destinations */}
+      <section className="home-section aviation-container">
+        <div className="section-heading">
+          <span className="page-eyebrow">Global Network</span>
+          <h2>Popular Destinations</h2>
+        </div>
+        <div className="destinations-grid">
+          {destinations.map((d) => (
+            <div className="destination-card aviation-card" key={d.city}>
+              <img src={d.img} alt={d.city} loading="lazy" />
+              <div className="destination-body">
+                <h3>{d.city}</h3>
+                <p>Explore live flights</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-{/* Popular Destinations */}
-<section className="destinations">
-  <h2>Popular Destinations</h2>
-  <div className="destinations-grid">
-    {destinations.map((city, index) => {
-      // Map city names to live images
-      const cityImages = {
-        Kerala : "https://images.pexels.com/photos/18965987/pexels-photo-18965987.jpeg", 
-        London: "https://images.unsplash.com/photo-1505761671935-60b3a7427bad?auto=format&fit=crop&w=400&q=80",
-        Dubai: "https://images.pexels.com/photos/2044434/pexels-photo-2044434.jpeg",
-        Sydney: "https://images.pexels.com/photos/2368880/pexels-photo-2368880.jpeg",
-        Barcelona: "https://images.pexels.com/photos/1782436/pexels-photo-1782436.jpeg",
-        Singapore: "https://images.pexels.com/photos/326699/pexels-photo-326699.jpeg"
-      };
-
-      return (
-        <div className="destination-card" key={index}>
-          <img
-            src={cityImages[city]}
-            alt={city}
-          />
-          <h3>{city}</h3>
-          <p>Starting from $299</p>
-        </div>
-      );
-    })}
-  </div>
-</section>
-
-
-      {/* How It Works */}
-      <section className="how-it-works">
-        <h2>How It Works</h2>
-        <div className="steps">
-          {steps.map((step, index) => (
-            <div className="step-card" key={index}>
-              <div className="step-number">{index + 1}</div>
-              <p>{step}</p>
+      {/* Contact */}
+      <section id="contact-section" className="home-section aviation-container">
+        <div className="contact-grid">
+          <div className="contact-info-card aviation-card">
+            <span className="page-eyebrow">24/7 Passenger Support</span>
+            <h2>Need Assistance?</h2>
+            <p>Our aviation support specialists are available around the clock for itinerary changes and inquiries.</p>
+            <div className="contact-methods">
+              <div className="contact-method">
+                <span className="contact-badge">📞</span>
+                <div>
+                  <strong>Phone Support</strong>
+                  <p>+1 (555) 123-4567</p>
+                </div>
+              </div>
+              <div className="contact-method">
+                <span className="contact-badge">✉️</span>
+                <div>
+                  <strong>Email Support</strong>
+                  <p>support@airbooking.com</p>
+                </div>
+              </div>
             </div>
-          ))}
+          </div>
+
+          <div className="contact-form-card aviation-card">
+            <h3>Send us a Message</h3>
+            <form action="https://formspree.io/f/mdkdjazd" method="POST" className="contact-form-fields">
+              <input type="text" name="name" className="aviation-input" placeholder="Your Name" required />
+              <input type="email" name="email" className="aviation-input" placeholder="Your Email" required />
+              <input type="text" name="subject" className="aviation-input" placeholder="Subject" required />
+              <textarea name="message" className="aviation-textarea" placeholder="Your Message" rows="4" required />
+              <button type="submit" className="btn btn-primary">Send Message</button>
+            </form>
+          </div>
         </div>
       </section>
-
-      {/* Testimonials */}
-      <section className="testimonials">
-        <h2>What Our Customers Say</h2>
-        <div className="testimonial-cards">
-          {reviews.map((review, index) => (
-            <div className="testimonial-card" key={index}>
-              <p>"{review.text}"</p>
-              <h4>{review.name}</h4>
-              <p>{"⭐".repeat(review.rating)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Newsletter */}
-      <section className="newsletter">
-        <h2>Subscribe for Latest Deals</h2>
-        <p>Get flight deals and travel tips directly to your inbox.</p>
-        <div className="subscribe-form">
-          <input type="email" placeholder="Enter your email" />
-          <button>Subscribe</button>
-        </div>
-      </section>
-
-{/* Contact Section */}
-<section className="contact">
-  <div className="contact-container">
-    {/* Contact Info */}
-    <div className="contact-info">
-      <h2>Get in Touch</h2>
-      <p>Have questions about our flight management system? We're here to help!</p>
-      
-      <div className="contact-details">
-        <div className="contact-item">
-          <div className="contact-icon">📞</div>
-          <div>
-            <h4>Phone Support</h4>
-            <p>+1 (555) 123-4567</p>
-            <p>24/7 Customer Service</p>
-          </div>
-        </div>
-        
-        <div className="contact-item">
-          <div className="contact-icon">✉️</div>
-          <div>
-            <h4>Email Support</h4>
-            <p>support@airbooking.com</p>
-            <p>Response within 2 hours</p>
-          </div>
-        </div>
-        
-
-      </div>
-    </div>
-    
-    {/* Contact Form */}
-    <div className="contact-form">
-      <h3>Send us a Message</h3>
-      <form
-        action="https://formspree.io/f/mdkdjazd" // <-- replace with your Formspree endpoint
-        method="POST"
-      >
-        <div className="form-group">
-          <input type="text" name="name" placeholder="Your Name" required />
-        </div>
-        <div className="form-group">
-          <input type="email" name="email" placeholder="Your Email" required />
-        </div>
-        <div className="form-group">
-          <input type="text" name="subject" placeholder="Subject" required />
-        </div>
-        <div className="form-group">
-          <textarea name="message" placeholder="Your Message" rows="5" required></textarea>
-        </div>
-        <button type="submit" className="submit-btn">Send Message</button>
-      </form>
-    </div>
-  </div>
-</section>
-
-
-      {/* Footer */}
-      <footer className="footer">
-        <div className="footer-content">
-          <div className="footer-section">
-            <h4>AirBooking</h4>
-            <p>Your trusted flight management system for seamless travel experiences.</p>
-          </div>
-          <div className="footer-section">
-            <h4>Quick Links</h4>
-            <div className="footer-links">
-              <span>About Us</span>
-              <span>Contact</span>
-              <span>FAQs</span>
-              <span>Privacy Policy</span>
-            </div>
-          </div>
-          <div className="footer-section">
-            <h4>Services</h4>
-            <div className="footer-links">
-              <span>Flight Booking</span>
-              <span>Hotel Booking</span>
-              <span>Car Rental</span>
-              <span>Travel Insurance</span>
-            </div>
-          </div>
-          <div className="footer-section">
-            <h4>Follow Us</h4>
-            <div className="social-links">
-              <span>Facebook</span>
-              <span>Twitter</span>
-              <span>Instagram</span>
-              <span>LinkedIn</span>
-            </div>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <p>© 2025 AirBooking Flight Management System. All rights reserved.</p>
-        </div>
-      </footer>
     </div>
   );
 }
